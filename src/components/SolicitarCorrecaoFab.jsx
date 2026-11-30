@@ -86,7 +86,7 @@ const SolicitarCorrecaoFab = ({
             return;
         }
 
-        try { 
+        try {
             setEnviando(true);
 
             const response = await fetch(
@@ -158,7 +158,7 @@ const SolicitarCorrecaoFab = ({
             <Tooltip title="Solicitar correção da NF-e">
                 <span>
                     <Fab
-                        color="info"
+                        color="primary"
                         aria-label="Solicitar correção da NF-e"
                         onClick={abrirDialog}
                         disabled={!notaAtual?.id || enviando}
@@ -166,10 +166,11 @@ const SolicitarCorrecaoFab = ({
                             position: "fixed",
                             bottom: 24,
                             right: 24,
-                            zIndex: 1100
+                            zIndex: 1100,
+                            bgcolor: 'primary.main'
                         }}
                     >
-                        <EditNoteIcon />
+                        <EditNoteIcon sx={{ color: "primary.branco" }} />
                     </Fab>
                 </span>
             </Tooltip>

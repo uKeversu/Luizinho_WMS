@@ -1516,14 +1516,6 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
         avisar("Download da planilha de itens iniciado.");
     };
 
-    const consultarSefaz = () => {
-        window.open(
-            "https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=",
-            "_blank",
-            "noopener"
-        );
-    };
-
     /* Gera uma janela de impressão apenas com o resumo da NF-e. */
     const imprimir = () => {
         if (!dados) {
@@ -1747,12 +1739,18 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
             : cores.primary;
 
     const abas = [
-        { rotulo: "Resumo", icone: <DescriptionIcon fontSize="small" /> },
+        {
+            rotulo: "Resumo",
+            icone: <DescriptionIcon fontSize="small" />
+        },
         {
             rotulo: `Itens (${dados?.produtos?.length || 0})`,
             icone: <Inventory2OutlinedIcon fontSize="small" />
         },
-        { rotulo: "Impostos", icone: <PercentOutlinedIcon fontSize="small" /> },
+        {
+            rotulo: "Impostos",
+            icone: <PercentOutlinedIcon fontSize="small" />
+        },
         {
             rotulo: "Transporte",
             icone: <LocalShippingOutlinedIcon fontSize="small" />
@@ -1765,7 +1763,10 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
             rotulo: `Complementos${dados?.eventos?.length ? ` (${dados.eventos.length})` : ""}`,
             icone: <NotesOutlinedIcon fontSize="small" />
         },
-        { rotulo: "XML", icone: <CodeIcon fontSize="small" /> }
+        {
+            rotulo: "XML",
+            icone: <CodeIcon fontSize="small" />
+        }
     ];
 
     return (
@@ -1937,7 +1938,10 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
                     <Tooltip title="Consultar no portal da SEFAZ">
                         <span>
                             <IconButton
-                                onClick={consultarSefaz}
+                                component="a"
+                                href="https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g="
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 disabled={!dados?.chave}
                                 sx={{
                                     color: cores.textoSecundario,
@@ -1951,6 +1955,7 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
                             </IconButton>
                         </span>
                     </Tooltip>
+
 
                     <Tooltip title="Imprimir resumo">
                         <IconButton
@@ -2042,6 +2047,14 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
                 anchorEl={menuExportar}
                 open={Boolean(menuExportar)}
                 onClose={() => setMenuExportar(null)}
+                slotProps={{
+                    paper: {
+                        sx: {
+                            bgcolor: 'background.default',
+                            backgroundImage: 'none',
+                        },
+                    },
+                }}
             >
                 <MenuItem
                     onClick={() => {
@@ -2088,7 +2101,7 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
                 value={aba}
                 onChange={(evento, valor) => setAba(valor)}
                 variant="scrollable"
-                scrollButtons="auto"
+                scrollButtons="none"
                 sx={{
                     minHeight: 44,
                     bgcolor: cores.card,
@@ -4923,7 +4936,7 @@ function XmlViewer({ open, onClose, xml, nota = null }) {
                 open={Boolean(mensagem)}
                 autoHideDuration={2500}
                 onClose={() => setMensagem(null)}
-                anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+                anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
             >
                 <Alert
                     severity={mensagem?.severidade || "success"}

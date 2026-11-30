@@ -215,7 +215,7 @@ function MenuUsuario({ userInfo, onLogout }) {
 
                 {/* Logout */}
 
-                <Tooltip title="Logout">
+                <Tooltip title="Sair">
 
                     <Button
                         size="small"
