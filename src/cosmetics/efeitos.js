@@ -165,6 +165,15 @@ export const EFEITOS = {
         animation: "vortex-effect"
     },
 
+    "Zero Kelvin": {
+        background: "linear-gradient(135deg, #00121F, #003B5C)",
+        cardGlow: "0 0 18px rgba(0,191,255,.70), 0 0 40px rgba(0,120,255,.38), inset 0 0 25px rgba(180,240,255,.08)",
+        nomeGlow: "0 0 12px #ffffff, 0 0 24px #00BFFF, 0 0 45px rgba(0,191,255,.65)",
+        accent: "#00BFFF",
+        overlay: "radial-gradient(circle at 50% 45%, rgba(0,191,255,.24), transparent 55%), radial-gradient(circle at 50% 50%, rgba(180,240,255,.07), transparent 70%)",
+        animation: "frost-effect"
+    },
+
     default: {
         background: "#111827",
         cardGlow: "none",

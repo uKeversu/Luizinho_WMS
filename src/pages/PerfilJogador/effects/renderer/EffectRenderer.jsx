@@ -9,6 +9,7 @@ import OptimusEffect from "../optimus/OptimusEffect";
 import GauderioEffect from "../gauderio/GauderioEffect"
 import NexusEffect from "../nexus/NexusEffect"
 import VortexEffect from "../vortex/VortexEffect"
+import FrostEffect from "../frost/FrostEffect";
 
 const EFFECT_COMPONENTS = {
     sentinela: SentinelaEffect,
@@ -20,7 +21,7 @@ const EFFECT_COMPONENTS = {
     gauderio: GauderioEffect,
     "nexus-effect": NexusEffect,
     "vortex-effect": VortexEffect,
-
+    "frost-effect": FrostEffect,
 };
 
 export default function EffectRenderer({ animation }) {

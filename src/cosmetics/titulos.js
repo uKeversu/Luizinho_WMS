@@ -100,6 +100,18 @@ export const TITULOS = {
     `
     },
 
+    "Frio Absoluto": {
+        color: "#A5F3FF",
+        textShadow: `
+        0 0 5px #FFFFFF,
+        0 0 12px #B9F2FF,
+        0 0 22px #00BFFF,
+        0 0 38px #008CFF,
+        0 0 58px rgba(0,191,255,.78),
+        0 0 85px rgba(0,90,180,.45)
+    `
+    },
+
     "Gaudério": {
         color: "#d49336",
         textShadow:

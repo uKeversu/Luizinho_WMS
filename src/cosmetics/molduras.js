@@ -107,6 +107,19 @@ export const MOLDURAS = {
     `,
     },
 
+    "Trono de Gelo": {
+        borderColor: "#00BFFF",
+        glow: `
+        0 0 8px #FFFFFF,
+        0 0 18px #B9F2FF,
+        0 0 35px #00BFFF,
+        0 0 60px rgba(0,191,255,.50),
+        0 0 90px rgba(0,90,180,.30),
+        inset 0 0 15px rgba(255,255,255,.25),
+        inset 0 0 30px rgba(0,191,255,.20)
+    `,
+    },
+
     "Rei dos Pampas": {
         borderColor: "#8B6B3E",
         glow:

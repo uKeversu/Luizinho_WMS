@@ -1,4 +1,3 @@
-
 // src\pages\PerfilJogador\effects\vortex\VortexEffect.jsx
 
 import React from "react";
