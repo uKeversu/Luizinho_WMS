@@ -135,6 +135,28 @@ function formatarCnpj(valor) {
     );
 }
 
+function formatarDocumento(valor) {
+    if (!valor) return "-";
+
+    const numeros = String(valor).replace(/\D/g, "");
+
+    if (numeros.length === 11) {
+        return numeros.replace(
+            /^(\d{3})(\d{3})(\d{3})(\d{2})$/,
+            "$1.$2.$3-$4"
+        );
+    }
+
+    if (numeros.length === 14) {
+        return numeros.replace(
+            /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+            "$1.$2.$3/$4-$5"
+        );
+    }
+
+    return valor;
+}
+
 function Indicador({ titulo, valor, descricao, icon, cor }) {
     return (
         <Paper
@@ -841,14 +863,26 @@ export default function Certificados() {
 
                                                 <TableCell>
                                                     <Typography variant="body2">
-                                                        {certificado.titular}
+                                                        {certificado.titular || "-"}
                                                     </Typography>
 
                                                     <Typography
                                                         variant="caption"
                                                         color="text.secondary"
                                                     >
-                                                        {certificado.tipo}
+                                                        {certificado.tipo || "-"}
+                                                    </Typography>
+
+                                                    <Typography
+                                                        variant="caption"
+                                                        color="text.secondary"
+                                                        display="block"
+                                                    >
+                                                        Documento: {formatarDocumento(
+                                                            certificado.documento_certificado ||
+                                                            certificado.cnpj_certificado ||
+                                                            certificado.cpf_certificado
+                                                        )}
                                                     </Typography>
                                                 </TableCell>
 
@@ -1048,7 +1082,7 @@ export default function Certificados() {
                                                     variant="caption"
                                                     color="text.secondary"
                                                 >
-                                                    CNPJ: {formatarCnpj(empresa.cnpj)}
+                                                    CNPJ/CPF: {formatarDocumento(empresa.cnpj)}
                                                 </Typography>
                                             </Box>
                                         </Stack>
@@ -1364,7 +1398,14 @@ export default function Certificados() {
                                 ["Empresa", certificadoSelecionado.razao_social],
                                 ["CNPJ da empresa", certificadoSelecionado.cnpj_empresa],
                                 ["Titular", certificadoSelecionado.titular],
-                                ["CNPJ do certificado", certificadoSelecionado.cnpj_certificado],
+                                [
+                                    "Documento do certificado",
+                                    formatarDocumento(
+                                        certificadoSelecionado.documento_certificado ||
+                                        certificadoSelecionado.cnpj_certificado ||
+                                        certificadoSelecionado.cpf_certificado
+                                    )
+                                ],
                                 ["Emissor", certificadoSelecionado.emissor],
                                 ["Tipo", certificadoSelecionado.tipo],
                                 ["Número de série", certificadoSelecionado.numero_serie],
