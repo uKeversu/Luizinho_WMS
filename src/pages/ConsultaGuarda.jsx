@@ -34,6 +34,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import BarcodeReaderIcon from '@mui/icons-material/BarcodeReader';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import BadgeIcon from '@mui/icons-material/Badge';
+import BarChartIcon from '@mui/icons-material/BarChart';
 
 // Componentes
 import MenuUsuario from "../components/MenuUsuario";
@@ -446,26 +447,25 @@ function ConsultaGuarda() {
                 >
 
                     <Box>
-
                         <Typography
-                            variant="h4"
+                            variant="h5"
+                            fontWeight={800}
                             sx={{
-                                fontFamily: 'Consolas',
-                                color: "background.paper",
-                                fontWeight: "bold"
+                                lineHeight: 1.1,
+                                whiteSpace: "nowrap",
                             }}
                         >
-                            Consulta de Guardas
+                            Guarda de mercadorias
                         </Typography>
 
                         <Typography
+                            variant="caption"
                             sx={{
-                                color: "rgba(255,255,255,0.7)"
+                                opacity: 0.75,
                             }}
                         >
                             Histórico completo de armazenagem
                         </Typography>
-
                     </Box>
 
                     <Box>
@@ -494,6 +494,26 @@ function ConsultaGuarda() {
                                 mr: "2vh"
                             }}
                         >
+                            <Tooltip title="Desempenho dos colaboradores">
+                                <Button
+                                    onClick={() =>
+                                        navigate("/consulta/guarda/efetividade")
+                                    }
+                                    sx={{
+                                        color: "background.paper",
+                                        display: 'flex',
+                                        gap: 0.5,
+                                        fontSize: '0.75rem',
+                                        minWidth: 'auto',
+                                        padding: '4px 8px',
+                                        whiteSpace: 'nowrap'
+                                    }}
+                                >
+                                    Produtividade
+                                    <BarChartIcon />
+                                </Button>
+                            </Tooltip>
+
                             <Tooltip title="Retornar ao dashboard">
                                 <Button
                                     onClick={() =>

@@ -14,6 +14,7 @@ import ConsultaGeral from "./pages/ConsultaGeral";
 import PainelReimpressao from "./pages/PainelReimpressao";
 import Produtividade from "./pages/Produtividade";
 import ConsultaGuarda from "./pages/ConsultaGuarda";
+import EfetividadeGuarda from "./pages/EfetividadeGuarda";
 import HistoricoLogs from "./pages/HistoricoLogs";
 import ReimprimirSenhas from "./pages/ReimprimirSenhas";
 import NotasEmTransito from "./pages/NotasEmTransito";
@@ -148,6 +149,11 @@ function App() {
           <Route
             path="/consulta/guarda"
             element={<ConsultaGuarda />}
+          />
+
+          <Route
+            path="/consulta/guarda/efetividade"
+            element={<EfetividadeGuarda />}
           />
 
           <Route
