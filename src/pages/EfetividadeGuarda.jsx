@@ -401,10 +401,7 @@ function EfetividadeGuarda() {
     const [dataInicio, setDataInicio] = useState(dataInicioPadrao);
     const [dataFim, setDataFim] = useState(dataFimPadrao);
 
-    // =================================================
     // FUNCIONÁRIOS
-    // =================================================
-
     const [funcionarios, setFuncionarios] = useState([]);
     const [mapaFuncionarios, setMapaFuncionarios] = useState({});
     const [funcionarioSelecionado, setFuncionarioSelecionado] = useState("");
@@ -438,10 +435,7 @@ function EfetividadeGuarda() {
         carregarFuncionarios();
     }, []);
 
-    // =================================================
     // DADOS DA ANÁLISE
-    // =================================================
-
     const [loading, setLoading] = useState(false);
     const [pesquisou, setPesquisou] = useState(false);
     const [erroApi, setErroApi] = useState("");
@@ -455,14 +449,7 @@ function EfetividadeGuarda() {
     const [locaisProblematicos, setLocaisProblematicos] = useState([]);
     const [abaPontosCriticos, setAbaPontosCriticos] = useState(0);
 
-    // =================================================
     // HELPERS
-    // =================================================
-
-    /**
-     * Formata datas sem deslocar horários de DATETIME
-     * que não possuem timezone.
-     */
     const formatarData = (data) => {
         if (!data) return "-";
 
@@ -536,10 +523,11 @@ function EfetividadeGuarda() {
             return "0min";
         }
 
-        const minutosTotais = Math.round(numero);
+        const segundosTotais = Math.round(numero * 60);
 
-        const horas = Math.floor(minutosTotais / 60);
-        const minutos = minutosTotais % 60;
+        const horas = Math.floor(segundosTotais / 3600);
+        const minutos = Math.floor((segundosTotais % 3600) / 60);
+        const segundos = segundosTotais % 60;
 
         if (horas > 0 && minutos > 0) {
             return `${horas}h ${minutos}min`;
@@ -549,8 +537,17 @@ function EfetividadeGuarda() {
             return `${horas}h`;
         }
 
-        return `${minutos}min`;
+        if (minutos > 0 && segundos > 0) {
+            return `${minutos}min ${segundos}s`;
+        }
+
+        if (minutos > 0) {
+            return `${minutos}min`;
+        }
+
+        return `${segundos}s`;
     };
+
 
     const formatarPercentual = (valor) => {
         if (valor === null || valor === undefined || valor === "") {
