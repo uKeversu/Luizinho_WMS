@@ -1091,6 +1091,7 @@ function EfetividadeGuarda() {
                         sx={{
                             lineHeight: 1.1,
                             whiteSpace: "nowrap",
+                            color: 'primary.branco'
                         }}
                     >
                         Efetividade de Guardas
@@ -1100,6 +1101,7 @@ function EfetividadeGuarda() {
                         variant="caption"
                         sx={{
                             opacity: 0.75,
+                            color: 'primary.branco'
                         }}
                     >
                         Análise individual de acertividade e correção de erros

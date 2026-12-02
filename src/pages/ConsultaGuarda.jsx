@@ -453,6 +453,7 @@ function ConsultaGuarda() {
                             sx={{
                                 lineHeight: 1.1,
                                 whiteSpace: "nowrap",
+                                color: 'primary.branco'
                             }}
                         >
                             Guarda de mercadorias
@@ -462,9 +463,10 @@ function ConsultaGuarda() {
                             variant="caption"
                             sx={{
                                 opacity: 0.75,
+                                color: 'primary.branco'
                             }}
                         >
-                            Histórico completo de armazenagem
+                            Histórico completo de armazenagem por item
                         </Typography>
                     </Box>
 
