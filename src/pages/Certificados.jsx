@@ -82,11 +82,14 @@ function formatarDataHora(data) {
     if (!data) return "-";
 
     const valor = new Date(data);
-
     if (Number.isNaN(valor.getTime())) return "-";
+
+    // Acrescenta 3 horas
+    valor.setHours(valor.getHours() - 3);
 
     return valor.toLocaleString("pt-BR");
 }
+
 
 function obterSituacao(certificado) {
     if (certificado.status === "ANTERIOR") {
