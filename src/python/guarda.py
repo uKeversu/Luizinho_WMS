@@ -2156,6 +2156,9 @@ def imprimir_etiqueta_universal(id_unico):
         return str(val or '')[:size]
 
     preview = request.args.get('preview', 'false').lower() == 'true'
+    # somente_dados=true: devolve os dados da etiqueta e NÃO imprime no servidor.
+    # A impressão física é responsabilidade do serviço local da estação (React).
+    somente_dados = request.args.get('somente_dados', 'false').lower() == 'true'
     formato = request.args.get('formato', 'argox').lower()
     printer_name = request.args.get('printer')
     copies = int(request.args.get('copies', 1))
@@ -2204,6 +2207,19 @@ def imprimir_etiqueta_universal(id_unico):
         numero = safe(item.get('numero'), 10)
         serie = safe(item.get('serie'), 10)
         created_at = safe(item.get('created_at'), 20)
+
+        if somente_dados:
+            return jsonify({
+                "status": "ok",
+                "qr_url": qr_url,
+                "id_unico": id_unico_val,
+                "basico": basico,
+                "localizacao": local_mostrar,
+                "conferente": conferente,
+                "numero": numero,
+                "serie": serie,
+                "created_at": created_at
+            })
 
         largura, altura = 768, 283
         img = Image.new('RGB', (largura, altura), '#eeeeee')
@@ -3214,13 +3230,25 @@ def atualizar_item_cod(id, funcionario):
             mysql_conn.close()            
 
 @app.route('/api/atualizar_item/<nfe_id>/<ceans>', methods=['PUT'])
-def atualizar_multiplos_ceans(nfe_id, ceans):
-    lista_ceans = ceans.split(',')
+@requer_autenticacao
+def atualizar_multiplos_ceans(nfe_id, ceans, funcionario=None):
+    # Identificação do item:
+    #  - preferencial: "item_id" (nfe_item.id) no corpo. Inequívoco e funciona
+    #    para itens sem CEAN (o React usa o código interno como segmento da URL).
+    #  - legado: lista de CEANs na URL (mantido para outros chamadores).
+    lista_ceans = [c for c in ceans.split(',') if c]
 
     data = request.json or {}
 
     if not data:
         return jsonify({'erro': 'Nenhum dado enviado'}), 400
+
+    item_id = data.get('item_id')
+    if item_id is not None:
+        try:
+            item_id = int(item_id)
+        except (TypeError, ValueError):
+            return jsonify({'erro': 'item_id inválido'}), 400
 
     campos = []
     valores = []
@@ -3229,68 +3257,96 @@ def atualizar_multiplos_ceans(nfe_id, ceans):
         campos.append("status_item = %s")
         valores.append(data['status_item'])
     if 'conferente' in data:
+        # A identidade vem da sessão autenticada, nunca do corpo da requisição.
         campos.append("conferente = %s")
-        valores.append(data['conferente'])
+        valores.append(funcionario['codigo'])
     if 'cean' in data:
         campos.append("cean = %s")
-        valores.append(data['cean']) 
+        valores.append(data['cean'])
     if 'codire' in data:
         campos.append("codire = %s")
-        valores.append(data['codire'])  
+        valores.append(data['codire'])
     if 'loc_sistema' in data:
         campos.append("loc_sistema = %s")
-        valores.append(data['loc_sistema'])  
+        valores.append(data['loc_sistema'])
     if 'basico' in data:
         campos.append("basico = %s")
-        valores.append(data['basico'])                
+        valores.append(data['basico'])
     if 'caixa' in data:
         campos.append("caixa = %s")
-        valores.append(data['caixa']) 
+        valores.append(data['caixa'])
     if 'qtd_conferida' in data:
         campos.append("qtd_conferida = %s")
-        valores.append(data['qtd_conferida']) 
-
+        valores.append(data['qtd_conferida'])
     if 'loc_em_conferencia' in data:
-            campos.append("loc_em_conferencia = %s")
-            valores.append(data['loc_em_conferencia'])
+        campos.append("loc_em_conferencia = %s")
+        valores.append(data['loc_em_conferencia'])
     if 'data_conferencia' in data:
         campos.append("data_conferencia = %s")
-        valores.append(data['data_conferencia'])      
+        valores.append(data['data_conferencia'])
 
     if not campos:
         return jsonify({'erro': 'Nenhum campo válido'}), 400
 
-    mysql_conn = get_mysql_connection()
-    cursor = mysql_conn.cursor()
+    if item_id is not None:
+        filtro = "id = %s AND nfe_id = %s"
+        filtro_params = [item_id, nfe_id]
+    else:
+        if not lista_ceans:
+            return jsonify({'erro': 'Item não identificado'}), 400
+        placeholders = ','.join(['%s'] * len(lista_ceans))
+        filtro = f"cean IN ({placeholders}) AND nfe_id = %s"
+        filtro_params = lista_ceans + [nfe_id]
 
-    placeholders = ','.join(['%s'] * len(lista_ceans))
+    mysql_conn = None
+    cursor = None
 
-    sql = f"""
-        UPDATE nfe_item
-        SET {', '.join(campos)}
-        WHERE cean IN ({placeholders})
-        AND nfe_id = %s
-    """
+    try:
+        mysql_conn = get_mysql_connection()
+        cursor = mysql_conn.cursor()
 
-    valores.extend(lista_ceans)
-    valores.append(nfe_id)
+        cursor.execute(
+            f"UPDATE nfe_item SET {', '.join(campos)} WHERE {filtro}",
+            valores + filtro_params
+        )
+        atualizados = cursor.rowcount
 
-    cursor.execute(sql, valores)
-    mysql_conn.commit()
+        if atualizados == 0:
+            # rowcount 0 significa "nada encontrado" OU "valores já iguais".
+            # Só trata como erro quando o item realmente não existe.
+            cursor.execute(
+                f"SELECT 1 FROM nfe_item WHERE {filtro} LIMIT 1",
+                filtro_params
+            )
+            if cursor.fetchone() is None:
+                mysql_conn.rollback()
+                return jsonify({'erro': 'Item não encontrado'}), 404
 
-    cursor.close()
-    mysql_conn.close()
+        mysql_conn.commit()
 
-    return jsonify({
-        "status": "success",
-        "atualizados": cursor.rowcount
-    }), 200
+        return jsonify({
+            "status": "success",
+            "atualizados": atualizados
+        }), 200
+
+    except Exception as e:
+        if mysql_conn:
+            mysql_conn.rollback()
+        logger.error(f"Erro ao atualizar item da NF-e {nfe_id}: {e}")
+        return jsonify({'erro': 'Erro ao atualizar item'}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if mysql_conn:
+            mysql_conn.close()
 
 
 # CONFERENCIA - ALTERA STATUS DAS UNIDADES COM IDs UNICOS
 
 @app.route("/api/conferencia/conferir_unidades", methods=["POST"])
-def conferir_unidades_conferencia():
+@requer_autenticacao
+def conferir_unidades_conferencia(funcionario=None):
 
     mysql_conn = None
     cursor = None
@@ -3428,7 +3484,8 @@ def conferir_unidades_conferencia():
 
 # CONFERENCIA - ALTERA UNIDADES PARA PENDENTE
 @app.route("/api/conferencia/desconferir_unidade", methods=["POST"])
-def desconferir_unidade_conferencia():
+@requer_autenticacao
+def desconferir_unidade_conferencia(funcionario=None):
 
     mysql_conn = None
     cursor = None
@@ -3592,7 +3649,8 @@ def desconferir_unidade_conferencia():
 
 
 @app.route("/api/conferencia/agrupar", methods=["POST"])
-def agrupar_unidades_conferencia():
+@requer_autenticacao
+def agrupar_unidades_conferencia(funcionario=None):
 
     mysql_conn = None
     cursor = None
@@ -14090,7 +14148,7 @@ def itens_por_nfe(nfe_id):
                 unidade_comercial
             FROM nfe_item
             WHERE nfe_id = %s
-              AND status IN ('PENDENTE','FORNECEDOR_DIRETO', 'CONFERIDA', 'EM_TRANSITO', 'EM_CONFERENCIA', 'FINALIZADO_VIA _BANCO' )              
+              AND status IN ('PENDENTE','FORNECEDOR_DIRETO', 'CONFERIDA', 'EM_TRANSITO', 'EM_CONFERENCIA', 'FINALIZADO_VIA_BANCO' )              
             ORDER BY id
         """, (nfe_id,))
         itens = cursor.fetchall()

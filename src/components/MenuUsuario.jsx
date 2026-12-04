@@ -31,6 +31,10 @@ import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import SecurityIcon from '@mui/icons-material/Security';
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import InventoryIcon from '@mui/icons-material/Inventory';
+import FactCheckIcon from '@mui/icons-material/FactCheck';
 
 import LightModeIcon from "@mui/icons-material/LightMode";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
@@ -44,6 +48,8 @@ function MenuUsuario({ userInfo, onLogout }) {
     const { dark, toggleTheme } = useContext(ThemeContext);
 
     const [anchorPaginas, setAnchorPaginas] = useState(null);
+
+    const [produtividadeExpandida, setProdutividadeExpandida] = useState(false);
 
     const paginas = [
         {
@@ -248,32 +254,97 @@ function MenuUsuario({ userInfo, onLogout }) {
                 }}
             >
 
-                {paginasPermitidas.map((pagina) => (
+                {paginasPermitidas.map((pagina) => {
 
-                    <MenuItem
-                        key={pagina.rota}
-                        onClick={() => navegar(pagina.rota)}
-                        sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 1.2,
-                            color: "text.primary"
-                        }}
-                    >
+                    if (pagina.nome === "Produtividade") {
+                        return (
+                            <Box key={pagina.nome}>
+                                <MenuItem
+                                    onClick={() =>
+                                        setProdutividadeExpandida((anterior) => !anterior)
+                                    }
+                                    sx={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: 1.2,
+                                        color: "text.primary"
+                                    }}
+                                >
+                                    {pagina.icone}
 
-                        {pagina.icone}
+                                    <Typography sx={{ fontSize: "0.85rem", flexGrow: 1 }}>
+                                        {pagina.nome}
+                                    </Typography>
 
-                        <Typography
+                                    {produtividadeExpandida ? (
+                                        <ExpandMoreIcon fontSize="small" />
+                                    ) : (
+                                        <ChevronRightIcon fontSize="small" />
+                                    )}
+                                </MenuItem>
+
+                                {produtividadeExpandida && (
+                                    <Box>
+                                        <MenuItem
+                                            onClick={() => navegar("/produtividade")}
+                                            sx={{
+                                                pl: 5,
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: 1.2,
+                                                color: "text.primary"
+                                            }}
+                                        >
+                                            <FactCheckIcon fontSize="small" />
+
+                                            <Typography sx={{ fontSize: "0.82rem" }}>
+                                                Conferência
+                                            </Typography>
+                                        </MenuItem>
+
+                                        <MenuItem
+                                            onClick={() =>
+                                                navegar("/consulta/guarda/efetividade")
+                                            }
+                                            sx={{
+                                                pl: 5,
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: 1.2,
+                                                color: "text.primary"
+                                            }}
+                                        >
+                                            <InventoryIcon fontSize="small" />
+
+                                            <Typography sx={{ fontSize: "0.82rem" }}>
+                                                Guarda
+                                            </Typography>
+                                        </MenuItem>
+                                    </Box>
+                                )}
+                            </Box>
+                        );
+                    }
+
+                    return (
+                        <MenuItem
+                            key={pagina.rota}
+                            onClick={() => navegar(pagina.rota)}
                             sx={{
-                                fontSize: "0.85rem"
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 1.2,
+                                color: "text.primary"
                             }}
                         >
-                            {pagina.nome}
-                        </Typography>
+                            {pagina.icone}
 
-                    </MenuItem>
-
-                ))}
+                            <Typography sx={{ fontSize: "0.85rem" }}>
+                                {pagina.nome}
+                            </Typography>
+                        </MenuItem>
+                    );
+                })}
 
                 {/* HubPay */}
 

@@ -496,26 +496,6 @@ function ConsultaGuarda() {
                                 mr: "2vh"
                             }}
                         >
-                            <Tooltip title="Desempenho dos colaboradores">
-                                <Button
-                                    onClick={() =>
-                                        navigate("/consulta/guarda/efetividade")
-                                    }
-                                    sx={{
-                                        color: "background.paper",
-                                        display: 'flex',
-                                        gap: 0.5,
-                                        fontSize: '0.75rem',
-                                        minWidth: 'auto',
-                                        padding: '4px 8px',
-                                        whiteSpace: 'nowrap'
-                                    }}
-                                >
-                                    Produtividade
-                                    <BarChartIcon />
-                                </Button>
-                            </Tooltip>
-
                             <Tooltip title="Retornar ao dashboard">
                                 <Button
                                     onClick={() =>

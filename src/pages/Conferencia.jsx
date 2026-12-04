@@ -1389,9 +1389,10 @@ function Conferencia() {
                         method: "PUT",
                         headers: {
                             "Content-Type": "application/json",
-                            "Authorization": `Bearer ${token}`
+                            "X-Auth-Token": token
                         },
                         body: JSON.stringify({
+                            item_id: item.id,
                             status_item: item.conferido === item.quantidade
                                 ? "ITEM_CONFERIDO"
                                 : "CONFERIDO_PARCIAL",
@@ -1799,10 +1800,11 @@ function Conferencia() {
 
                         headers: {
                             "Content-Type": "application/json",
-                            "Authorization": `Bearer ${token}`
+                            "X-Auth-Token": token
                         },
 
                         body: JSON.stringify({
+                            item_id: item.id,
                             status_item: "CONFERIDO_PARCIAL",
                             // Remove o item da caixa
                             caixa: 0,
@@ -1936,7 +1938,7 @@ function Conferencia() {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
+                        "X-Auth-Token": token
                     },
                     body: JSON.stringify({
                         nfe_item_id: nfeItemId,
@@ -1985,7 +1987,7 @@ function Conferencia() {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
+                        "X-Auth-Token": token
                     },
                     body: JSON.stringify({
                         nfe_item_id: nfeItemId,
@@ -2326,7 +2328,7 @@ function Conferencia() {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
-                            "Authorization": `Bearer ${token}`
+                            "X-Auth-Token": token
                         },
                         body: JSON.stringify({
                             nfe_item_id: itemAtual.id,
@@ -2964,7 +2966,7 @@ function Conferencia() {
                     message: "Defina uma impressora antes de imprimir!",
                     severity: "warning"
                 });
-                return;
+                return false;
             }
 
             const response = await fetch(`http://127.0.0.1:5000/print`, {
@@ -2985,6 +2987,8 @@ function Conferencia() {
                 throw new Error(data.erro || "Erro ao imprimir");
             }
 
+            return true;
+
         } catch (error) {
             console.error("Erro impressão Python:", error);
             setSnackbar({
@@ -2992,6 +2996,7 @@ function Conferencia() {
                 message: "Falha na impressão, ative o WMS Print!",
                 severity: "error"
             });
+            return false;
         }
     };
 
@@ -3037,11 +3042,8 @@ function Conferencia() {
                 fila = data.unidades;
             }
 
-            // Pega só 1 unidade
-            const unidade = fila.shift();
-
-            // Atualiza fila no storage
-            localStorage.setItem(chaveFila, JSON.stringify(fila));
+            // Pega só 1 unidade (sem remover da fila: só sai depois de imprimir)
+            const unidade = fila[0];
 
             // Se não tiver mais nada pra imprimir
             if (!unidade) {
@@ -3053,7 +3055,8 @@ function Conferencia() {
                 return;
             }
 
-            const resQr = await fetch(`${API}/api/nfe/unidade/imprimir/${unidade.id_unico}`);
+            // somente_dados=true: o servidor não imprime; quem imprime é a estação
+            const resQr = await fetch(`${API}/api/nfe/unidade/imprimir/${unidade.id_unico}?somente_dados=true`);
             const qr = await resQr.json();
 
             if (!qr.qr_url) return;
@@ -3063,7 +3066,13 @@ function Conferencia() {
                     ? gerarZPLBremsys(unidade, qr)
                     : gerarZPLPadrao(unidade, qr);
 
-            await imprimirViaPython(zpl);
+            const impresso = await imprimirViaPython(zpl);
+
+            // Falha de impressão: mantém a unidade na fila para nova tentativa
+            if (!impresso) return;
+
+            fila.shift();
+            localStorage.setItem(chaveFila, JSON.stringify(fila));
 
             registrarLog({
                 item,
