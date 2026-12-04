@@ -239,11 +239,51 @@ def _normalizar_documento(valor):
     return numeros
 
 
-
 def _normalizar_cnpj(valor):
     documento = _normalizar_documento(valor)
     return documento if documento and len(documento) == 14 else None
 
+
+def _validar_cpf(valor):
+    cpf = re.sub(r"\D", "", str(valor or ""))
+
+    if len(cpf) != 11 or cpf == cpf[0] * 11:
+        return False
+
+    soma = sum(int(cpf[i]) * (10 - i) for i in range(9))
+    digito1 = (soma * 10) % 11
+    if digito1 == 10:
+        digito1 = 0
+
+    soma = sum(int(cpf[i]) * (11 - i) for i in range(10))
+    digito2 = (soma * 10) % 11
+    if digito2 == 10:
+        digito2 = 0
+
+    return cpf[-2:] == f"{digito1}{digito2}"
+
+
+def _validar_cnpj(valor):
+    cnpj = re.sub(r"\D", "", str(valor or ""))
+
+    if len(cnpj) != 14 or cnpj == cnpj[0] * 14:
+        return False
+
+    def calcular_digito(base, pesos):
+        soma = sum(int(numero) * peso for numero, peso in zip(base, pesos))
+        resto = soma % 11
+        return "0" if resto < 2 else str(11 - resto)
+
+    primeiro = calcular_digito(
+        cnpj[:12],
+        (5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2),
+    )
+    segundo = calcular_digito(
+        cnpj[:12] + primeiro,
+        (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2),
+    )
+
+    return cnpj[-2:] == primeiro + segundo
 
 
 def _tipo_documento(valor):
@@ -485,7 +525,8 @@ def create_certificados_tables_if_not_exists():
                 empresa_id INT NOT NULL,
 
                 titular VARCHAR(255) NOT NULL,
-                cnpj_certificado CHAR(14) NOT NULL,
+                cnpj_certificado VARCHAR(14) NOT NULL,
+                tipo_documento VARCHAR(4) NOT NULL DEFAULT 'CNPJ',
 
                 emissor VARCHAR(255) NULL,
                 numero_serie VARCHAR(150) NOT NULL,
@@ -537,6 +578,55 @@ def create_certificados_tables_if_not_exists():
             COLLATE=utf8mb4_unicode_ci
             """
         )
+
+        # ----------------------------------------------------
+        # MIGRAÇÃO DE DOCUMENTO DO TITULAR (CPF OU CNPJ)
+        # ----------------------------------------------------
+
+        cursor.execute(
+            """
+            SELECT COLUMN_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'sigel_certificados'
+              AND COLUMN_NAME = 'tipo_documento'
+            LIMIT 1
+            """
+        )
+
+        if not cursor.fetchone():
+            cursor.execute(
+                """
+                ALTER TABLE sigel_certificados
+                ADD COLUMN tipo_documento VARCHAR(4)
+                    NOT NULL DEFAULT 'CNPJ'
+                    AFTER cnpj_certificado
+                """
+            )
+
+        cursor.execute(
+            """
+            SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'sigel_certificados'
+              AND COLUMN_NAME = 'cnpj_certificado'
+            LIMIT 1
+            """
+        )
+        definicao_documento = cursor.fetchone()
+
+        if definicao_documento:
+            tipo_coluna = str(definicao_documento[0]).lower()
+            tamanho_coluna = int(definicao_documento[1] or 0)
+
+            if tipo_coluna != "varchar" or tamanho_coluna != 14:
+                cursor.execute(
+                    """
+                    ALTER TABLE sigel_certificados
+                    MODIFY COLUMN cnpj_certificado VARCHAR(14) NOT NULL
+                    """
+                )
 
         # ----------------------------------------------------
         # HISTÓRICO
@@ -648,78 +738,86 @@ def create_certificados_tables_if_not_exists():
 # VALIDAÇÃO DO CERTIFICADO A1
 
 def _extrair_documento_certificado(certificado, cnpj_esperado=None):
-    """Extrai CPF/CNPJ dos campos de identificação do certificado A1.
-
-    CPF sem máscara só é aceito quando acompanhado de indicação de CPF,
-    para reduzir falsos positivos em números de série e outros atributos.
     """
-    valores = []
+    Identifica o documento do TITULAR do certificado.
 
-    for atributo in certificado.subject:
-        valores.append(str(atributo.value))
+    A identificação não considera CNPJs/CPFs encontrados indiscriminadamente
+    em OUs ou dados da cadeia emissora. O tipo é obtido pelas indicações
+    RFB e-CPF/e-CNPJ e o número pelo CN do titular (formato Nome:Documento).
+    """
+    from cryptography.x509.oid import NameOID
 
-    try:
-        extensao = certificado.extensions.get_extension_for_class(
-            x509.SubjectAlternativeName
-        )
-        for nome in extensao.value:
-            if isinstance(nome, x509.OtherName):
-                valores.append(nome.value.decode("utf-8", errors="ignore"))
-            elif isinstance(nome, x509.DirectoryName):
-                valores.append(nome.value.rfc4514_string())
-            elif isinstance(nome, (x509.RFC822Name, x509.DNSName,
-                                  x509.UniformResourceIdentifier)):
-                valores.append(nome.value)
-    except x509.ExtensionNotFound:
-        pass
-
-
-    candidatos_cnpj = set()
-    candidatos_cpf = set()
-
-
-    padrao_cnpj = (
-        r"(?<!\d)\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}(?!\d)"
+    atributos_ou = certificado.subject.get_attributes_for_oid(
+        NameOID.ORGANIZATIONAL_UNIT_NAME
     )
-    padrao_cpf_formatado = r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)"
-    padrao_cpf_rotulado = r"(?i)CPF\s*[:=]?\s*(\d{11})(?!\d)"
+    unidades = [str(item.value).strip().upper() for item in atributos_ou]
 
-    for valor in valores:
-        texto = str(valor)
-        for encontrado in re.findall(padrao_cnpj, texto):
-            documento = _normalizar_cnpj(encontrado)
-            if documento:
-                candidatos_cnpj.add(documento)
+    marcadores_cpf = ("E-CPF", "ECPF")
+    marcadores_cnpj = ("E-CNPJ", "ECNPJ")
 
-        for encontrado in re.findall(padrao_cpf_formatado, texto):
-            documento = _normalizar_documento(encontrado)
-            if documento and len(documento) == 11:
-                candidatos_cpf.add(documento)
+    indica_cpf = any(
+        any(marcador in unidade for marcador in marcadores_cpf)
+        for unidade in unidades
+    )
+    indica_cnpj = any(
+        any(marcador in unidade for marcador in marcadores_cnpj)
+        for unidade in unidades
+    )
 
-        for encontrado in re.findall(padrao_cpf_rotulado, texto):
-            documento = _normalizar_documento(encontrado)
-            if documento and len(documento) == 11:
-                candidatos_cpf.add(documento)
+    if indica_cpf and indica_cnpj:
+        raise ValueError(
+            "O certificado contém indicações conflitantes de e-CPF e e-CNPJ."
+        )
 
+    nomes_comuns = certificado.subject.get_attributes_for_oid(
+        NameOID.COMMON_NAME
+    )
+    if not nomes_comuns:
+        return None
 
-    esperado = _normalizar_cnpj(cnpj_esperado)
-    if esperado and esperado in candidatos_cnpj:
-        return {"documento": esperado, "tipo_documento": "CNPJ"}
+    # No padrão ICP-Brasil, o CN do titular normalmente termina com :CPF
+    # ou :CNPJ. Não varremos os demais atributos para evitar capturar dados
+    # da Autoridade de Registro/Certificadora.
+    texto_cn = str(nomes_comuns[0].value).strip()
+    encontrados = re.findall(r"(?<!\d)(\d{11}|\d{14})(?!\d)", texto_cn)
 
+    if not encontrados:
+        # Aceita CN composto apenas pelo documento, caso de alguns emissores.
+        somente_digitos = re.sub(r"\D", "", texto_cn)
+        if len(somente_digitos) in (11, 14):
+            encontrados = [somente_digitos]
 
+    if not encontrados:
+        return None
 
-    if len(candidatos_cnpj) == 1:
-        return {"documento": next(iter(candidatos_cnpj)), "tipo_documento": "CNPJ"}
+    documento = encontrados[-1]
+    tipo_detectado = _tipo_documento(documento)
 
+    if indica_cpf and tipo_detectado != "CPF":
+        raise ValueError(
+            "O certificado está identificado como e-CPF, mas o documento "
+            "do titular não é um CPF válido."
+        )
 
+    if indica_cnpj and tipo_detectado != "CNPJ":
+        raise ValueError(
+            "O certificado está identificado como e-CNPJ, mas o documento "
+            "do titular não é um CNPJ válido."
+        )
 
-    if len(candidatos_cpf) == 1:
-        return {"documento": next(iter(candidatos_cpf)), "tipo_documento": "CPF"}
+    # Se o emissor não publicou o marcador nas OUs, o comprimento do
+    # documento no CN determina o tipo. A validação matemática é obrigatória.
+    if tipo_detectado == "CPF":
+        if not _validar_cpf(documento):
+            raise ValueError("O CPF identificado no certificado é inválido.")
+    elif tipo_detectado == "CNPJ":
+        if not _validar_cnpj(documento):
+            raise ValueError("O CNPJ identificado no certificado é inválido.")
 
-
-
-    return None
-
+    return {
+        "documento": documento,
+        "tipo_documento": tipo_detectado,
+    }
 
 
 def _extrair_nome_certificado(certificado):
@@ -978,6 +1076,7 @@ def listar_certificados():
 
                 c.titular,
                 c.cnpj_certificado,
+                c.tipo_documento,
                 c.emissor,
                 c.numero_serie,
                 c.fingerprint_sha256,
@@ -1209,7 +1308,7 @@ def enviar_certificado():
             conexao.commit()
 
             return _erro(
-                "O CNPJ do certificado não corresponde à empresa selecionada.",
+                "O e-CNPJ do certificado não corresponde ao CNPJ da empresa selecionada.",
                 422,
             )
 
@@ -1265,6 +1364,7 @@ def enviar_certificado():
                 empresa_id,
                 titular,
                 cnpj_certificado,
+                tipo_documento,
                 emissor,
                 numero_serie,
                 fingerprint_sha256,
@@ -1275,7 +1375,7 @@ def enviar_certificado():
                 cadastrado_por
             )
             VALUES (
-                %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s,
                 %s, %s, %s, %s, 'ATUAL', %s
             )
             """,
@@ -1283,6 +1383,7 @@ def enviar_certificado():
                 empresa_id,
                 dados_certificado["titular"],
                 dados_certificado["cnpj"],
+                dados_certificado["tipo_documento"],
                 dados_certificado["emissor"],
                 dados_certificado["numero_serie"],
                 dados_certificado["fingerprint_sha256"],
