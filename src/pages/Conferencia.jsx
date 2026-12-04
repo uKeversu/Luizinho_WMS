@@ -735,18 +735,7 @@ function Conferencia() {
                 total_processados = 0
             } = dataLocal.estatisticas || {};
 
-            console.log("Total processados:", total_processados);
-            console.log("Atualizados:", inseridos);
-            console.log("Erros:", erros);
-
-            // 2 - Sincroniza a nota
-            console.log(
-                "SINCRONIZANDO A NOTA:",
-                notaAtual.id,
-                "NF:",
-                notaAtual.numero
-            );
-
+            // 2 - Atualiza itens da nota
             const responseSync = await fetch(
                 `${API}/api/sync/nfe_item_x_local_sistema`,
                 {
@@ -1803,12 +1792,6 @@ function Conferencia() {
                     .slice(0, 19)
                     .replace("T", " ");
 
-                console.log("REMOVENDO ITEM DA CAIXA");
-                console.log("NFE ITEM:", item.id);
-                console.log("NOTA:", item.notaId);
-                console.log("CÓDIGO:", codigoEnvio);
-                console.log("CAIXA:", item.caixaId);
-
                 const response = await fetch(
                     `${API}/api/atualizar_item/${item.notaId}/${codigoEnvio}`,
                     {
@@ -1829,11 +1812,6 @@ function Conferencia() {
                             data_conferencia: hoje
                         })
                     }
-                );
-
-                console.log(
-                    "STATUS_REMOVER_ITEM:",
-                    response.status
                 );
 
                 if (response.status === 401) {
@@ -1980,12 +1958,9 @@ function Conferencia() {
                 );
             }
 
-            console.log("UNIDADES CONFERIDAS:", data.unidades);
-
             return data;
 
         } catch (error) {
-
             console.error(
                 "Erro ao conferir unidades:",
                 error
@@ -3034,7 +3009,6 @@ function Conferencia() {
             const res = await fetch(
                 `${API}/api/reimpressao/unidades/${item.id}`
             );
-            console.log(item.id)
 
             if (!res.ok) {
                 throw new Error("Erro ao buscar unidades.");
@@ -3319,13 +3293,7 @@ function Conferencia() {
                 if (!sucesso) return;
             }
 
-            console.log({
-                status: "CONFERIDA",
-                localizacao: localizacaoFinal,
-                observacao: observacao,
-                conferente: userInfo?.codigo
-            });
-
+            // Finalizar a conferência
             for (const nota of notaInfo) {
                 const response = await fetch(
                     `${API}/api/nfe/finalizar_nfe/${nota.serie}/${nota.numero}`,
@@ -3464,7 +3432,6 @@ function Conferencia() {
         const token = localStorage.getItem("nfe_token");
 
         if (!token) {
-
             setSnackbar({
                 open: true,
                 message: "Sessão expirada. Faça login novamente.",
@@ -3675,7 +3642,6 @@ function Conferencia() {
             setCodigo("");
 
             /* Entra no fluxo normal de conferência */
-
             await scanner(codigoAutorizado);
 
             return true;
@@ -3703,12 +3669,10 @@ function Conferencia() {
             setErroAutorizacao("Informe o código do crachá.");
             return;
         }
-
         if (!pinSuperior.trim()) {
             setErroAutorizacao("Informe o PIN do superior.");
             return;
         }
-
         if (!solicitacaoManualId) {
             setErroAutorizacao("Solicitação de autorização não encontrada.");
             return;

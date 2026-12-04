@@ -61,10 +61,6 @@ import NotificacoesMenu from "../components/Notificacoes";
 
 import "../style/App.css";
 
-// =====================================================
-// COMPONENTES EXTERNOS
-// =====================================================
-
 const CORES_INDICADORES = {
     primary: "#1976d2",
     success: "#2e7d32",
@@ -339,10 +335,6 @@ function AccordionSobDemanda({
     );
 }
 
-// =====================================================
-// PÁGINA
-// =====================================================
-
 function EfetividadeGuarda() {
     const navigate = useNavigate();
 
@@ -352,10 +344,7 @@ function EfetividadeGuarda() {
     const dataInicioRef = useRef(null);
     const dataFimRef = useRef(null);
 
-    // =================================================
     // LOGIN
-    // =================================================
-
     const [userInfo, setUserInfo] = useState(() => {
         const user = localStorage.getItem("user_info");
 
@@ -378,10 +367,7 @@ function EfetividadeGuarda() {
         localStorage.removeItem("user_info");
     };
 
-    // =================================================
     // DATAS
-    // =================================================
-
     const formatarDataInput = (date) => {
         const ano = date.getFullYear();
         const mes = String(date.getMonth() + 1).padStart(2, "0");
@@ -684,10 +670,7 @@ function EfetividadeGuarda() {
         }
     };
 
-    // =================================================
     // BUSCAR EFETIVIDADE
-    // =================================================
-
     const buscarEfetividade = async () => {
         if (!funcionarioSelecionado) {
             setErroApi("Selecione um funcionário para realizar a análise.");
@@ -772,10 +755,7 @@ function EfetividadeGuarda() {
         setErroApi("");
     };
 
-    // =================================================
-    // TECLADO
-    // =================================================
-
+    // TECLADO(ATALHO ENTRE AS SETAS)
     const navegarCampos = (e, proximoRef, anteriorRef, acaoEnter) => {
         switch (e.key) {
             case "ArrowRight":
@@ -805,10 +785,7 @@ function EfetividadeGuarda() {
         }
     };
 
-    // =================================================
     // RESUMO
-    // =================================================
-
     const resumo = dados?.resumo || {};
 
     /**
@@ -952,30 +929,6 @@ function EfetividadeGuarda() {
             )
             : 0;
 
-    // =================================================
-    // VALORES MÁXIMOS DAS BARRAS
-    // =================================================
-
-    const maiorDia = useMemo(() => {
-        return Math.max(
-            1,
-            ...evolucaoDiaria.map((d) =>
-                Number(
-                    getValor(d, ["guardas", "total_guardas", "quantidade"], 0)
-                ) || 0
-            )
-        );
-    }, [evolucaoDiaria]);
-
-    const maiorTipoErro = useMemo(() => {
-        return Math.max(
-            1,
-            ...errosPorTipo.map((e) =>
-                Number(getValor(e, ["quantidade", "total", "count"], 0)) || 0
-            )
-        );
-    }, [errosPorTipo]);
-
     const maiorProduto = useMemo(() => {
         return Math.max(
             1,
@@ -1006,10 +959,7 @@ function EfetividadeGuarda() {
         );
     }, [locaisProblematicos]);
 
-    // =================================================
     // LOGIN
-    // =================================================
-
     if (!token) {
         return (
             <LoginFuncionario
@@ -1045,10 +995,6 @@ function EfetividadeGuarda() {
             />
         );
     }
-
-    // =================================================
-    // RENDER
-    // =================================================
 
     return (
         <Container
